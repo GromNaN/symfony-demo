@@ -1,0 +1,6 @@
+key_management:
+    clients:
+        vault: 'hashicorp-vault-transit://root@%env(VAULT_HOST)%:8200/v1/?mount=transit&scheme=http'
+    store:
+        client: vault
+        key_id: 'app-dek'
