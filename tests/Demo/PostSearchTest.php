@@ -25,12 +25,13 @@ final class PostSearchTest extends DemoTestCase
         $target = $this->createPost($author, 'zqxwce target');
         $collision = $this->createPost($author, 'zqx qxw xwc wce');
 
+        $this->entityManager->persist($target);
+        $this->entityManager->persist($collision);
+        $this->entityManager->flush();
+
         $indexer = self::getContainer()->get(PostTitleIndexer::class);
         $indexer->index($target);
         $indexer->index($collision);
-
-        $this->entityManager->persist($target);
-        $this->entityManager->persist($collision);
         $this->entityManager->flush();
 
         $repository = self::getContainer()->get(PostRepository::class);

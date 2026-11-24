@@ -74,10 +74,11 @@ final class AppFixtures extends Fixture
 
     private function loadPosts(ObjectManager $manager): void
     {
+        $posts = [];
+
         foreach ($this->getPostData() as [$title, $slug, $summary, $content, $publishedAt, $author, $tags]) {
             $post = new Post();
             $post->setTitle($title);
-            $this->postTitleIndexer->index($post);
             $post->setSlug($slug);
             $post->setSummary($summary);
             $post->setContent($content);
@@ -95,6 +96,13 @@ final class AppFixtures extends Fixture
             }
 
             $manager->persist($post);
+            $posts[] = $post;
+        }
+
+        $manager->flush();
+
+        foreach ($posts as $post) {
+            $this->postTitleIndexer->index($post);
         }
 
         $manager->flush();

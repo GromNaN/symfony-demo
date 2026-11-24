@@ -13,6 +13,7 @@ namespace App\Repository;
 
 use App\Entity\Post;
 use App\Entity\Tag;
+use App\KeyManagement\TitleDecoy;
 use App\Pagination\Paginator;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -40,6 +41,7 @@ class PostRepository extends ServiceEntityRepository
         ManagerRegistry $registry,
         #[Autowire(service: 'app.index.post_title')]
         private readonly BlindIndexInterface $titleIndex,
+        private readonly TitleDecoy $decoy,
     ) {
         parent::__construct($registry, Post::class);
     }
@@ -80,6 +82,12 @@ class PostRepository extends ServiceEntityRepository
         $idColumn = $connection->quoteSingleIdentifier($metadata->getColumnName('id'));
         $indexColumn = $connection->quoteSingleIdentifier($metadata->getColumnName('titleIndexes'));
 
+        // One random decoy tag joins the real ones in the same parameter.
+        // The database sees a single tag list and cannot tell which element
+        // is the decoy. The titles are decrypted below to keep only the real
+        // matches.
+        $decoyTag = $this->decoy->randomTag();
+
         $ids = [];
 
         foreach ($searchTerms as $term) {
@@ -89,14 +97,15 @@ class PostRepository extends ServiceEntityRepository
                 continue;
             }
 
+            $tags[] = $decoyTag;
+            $tagLiteral = '{'.implode(',', $tags).'}';
+
             $sql = \sprintf(
-                'SELECT %s FROM %s WHERE %s @> CAST(:tags AS text[])',
+                'SELECT %s FROM %s WHERE %s && CAST(:tags AS text[])',
                 $idColumn,
                 $table,
                 $indexColumn,
             );
-
-            $tagLiteral = '{'.implode(',', $tags).'}';
 
             foreach ($connection->executeQuery($sql, ['tags' => $tagLiteral])->fetchFirstColumn() as $id) {
                 $ids[(int) $id] = true;

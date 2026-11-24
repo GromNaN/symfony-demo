@@ -13,10 +13,11 @@ namespace App\Tests\Demo;
 
 use App\Entity\Post;
 use App\KeyManagement\PostTitleIndexer;
+use App\KeyManagement\TitleDecoy;
 
 final class PostTitleTagsTest extends DemoTestCase
 {
-    public function testTheIndexerFillsOneTagPerTrigram(): void
+    public function testTheIndexerFillsOneTagPerTrigramAndOneDecoy(): void
     {
         $author = $this->createUser('author');
 
@@ -27,13 +28,14 @@ final class PostTitleTagsTest extends DemoTestCase
         $post->setContent('A content long enough for the validator.');
         $post->setAuthor($author);
 
-        $indexer = self::getContainer()->get(PostTitleIndexer::class);
-        $indexer->index($post);
-
         $this->entityManager->persist($post);
         $this->entityManager->flush();
 
         $id = $post->getId();
+
+        $indexer = self::getContainer()->get(PostTitleIndexer::class);
+        $indexer->index($post);
+        $this->entityManager->flush();
 
         $this->entityManager->clear();
         $reloaded = $this->entityManager->find(Post::class, $id);
@@ -41,12 +43,17 @@ final class PostTitleTagsTest extends DemoTestCase
         self::assertInstanceOf(Post::class, $reloaded);
 
         $index = self::getContainer()->get('app.index.post_title');
-        $expected = $index->allOf((string) $reloaded->getTitle());
+        $realTags = $index->allOf((string) $reloaded->getTitle());
+        $storedTags = $reloaded->getTitleIndexes();
 
-        self::assertNotEmpty($expected);
-        self::assertSame($expected, $reloaded->getTitleIndexes());
+        self::assertNotEmpty($realTags);
+        self::assertCount(\count($realTags) + 1, $storedTags);
+        self::assertSame($realTags, \array_slice($storedTags, 0, \count($realTags)));
 
-        foreach ($expected as $tag) {
+        $decoy = self::getContainer()->get(TitleDecoy::class);
+        self::assertContains($decoy->tagForId($id), $storedTags);
+
+        foreach ($storedTags as $tag) {
             self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $tag);
         }
 
@@ -55,6 +62,6 @@ final class PostTitleTagsTest extends DemoTestCase
             [$id],
         );
 
-        self::assertSame(\count($expected), (int) $count);
+        self::assertSame(\count($storedTags), (int) $count);
     }
 }

@@ -26,11 +26,21 @@ final class PostTitleIndexer
     public function __construct(
         #[Autowire(service: 'app.index.post_title')]
         private readonly BlindIndexInterface $titleIndex,
+        private readonly TitleDecoy $decoy,
     ) {
     }
 
     public function index(Post $post): void
     {
-        $post->setTitleIndexes($this->titleIndex->allOf((string) $post->getTitle()));
+        $id = $post->getId();
+
+        if (null === $id) {
+            throw new \LogicException('Flush the post before indexing its title: the decoy tag depends on its id.');
+        }
+
+        $tags = $this->titleIndex->allOf((string) $post->getTitle());
+        $tags[] = $this->decoy->tagForId($id);
+
+        $post->setTitleIndexes($tags);
     }
 }

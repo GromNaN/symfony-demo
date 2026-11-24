@@ -93,8 +93,10 @@ final class BlogController extends AbstractController
         // throws an exception if the form has not been submitted.
         // See https://symfony.com/doc/current/forms.html#processing-forms
         if ($form->isSubmitted() && $form->isValid()) {
-            $postTitleIndexer->index($post);
             $entityManager->persist($post);
+            $entityManager->flush();
+
+            $postTitleIndexer->index($post);
             $entityManager->flush();
 
             // Flash messages are used to notify the user about the result of the
