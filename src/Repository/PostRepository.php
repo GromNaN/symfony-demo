@@ -30,8 +30,6 @@ use function Symfony\Component\String\u;
  * @author Javier Eguiluz <javier.eguiluz@gmail.com>
  * @author Yonel Ceruto <yonelceruto@gmail.com>
  *
- * @method Post|null findOneByTitle(string $postTitle)
- *
  * @template-extends ServiceEntityRepository<Post>
  */
 class PostRepository extends ServiceEntityRepository

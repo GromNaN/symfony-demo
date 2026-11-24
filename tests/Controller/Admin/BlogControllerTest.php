@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * Functional test for the controllers defined inside the BlogController used
@@ -108,8 +109,10 @@ class BlogControllerTest extends WebTestCase
 
         /** @var PostRepository $postRepository */
         $postRepository = static::getContainer()->get(PostRepository::class);
+        /** @var SluggerInterface $slugger */
+        $slugger = static::getContainer()->get(SluggerInterface::class);
 
-        $post = $postRepository->findOneByTitle($postTitle);
+        $post = $postRepository->findOneBy(['slug' => $slugger->slug($postTitle)->lower()]);
 
         $this->assertNotNull($post);
         $this->assertSame($postSummary, $post->getSummary());
