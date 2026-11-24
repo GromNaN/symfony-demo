@@ -14,6 +14,7 @@ namespace App\Entity;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\KeyManagement\Bridge\DoctrineOrm\Attribute\BlindIndexed;
 use Symfony\Component\KeyManagement\Bridge\DoctrineOrm\Attribute\Encrypted;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -56,6 +57,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Encrypted(key: 'user.email')]
     #[Assert\Email]
     private ?string $email = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    #[BlindIndexed('email', 'user-email')]
+    private ?string $emailIndex = null;
 
     #[ORM\Column(type: Types::STRING)]
     private ?string $password = null;
