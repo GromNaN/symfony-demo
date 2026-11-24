@@ -92,6 +92,11 @@ final class BlogControllerTest extends WebTestCase
 
     public function testAjaxSearch(): void
     {
-        self::markTestSkipped('The title is encrypted until the substring tags are added.');
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/en/blog/search', ['q' => 'lorem']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('article.post'));
+        $this->assertSame('Lorem ipsum dolor sit amet consectetur adipiscing elit', $crawler->filter('article.post')->first()->filter('h2 > a')->text());
     }
 }

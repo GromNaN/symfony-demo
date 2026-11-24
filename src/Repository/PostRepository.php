@@ -17,6 +17,8 @@ use App\Pagination\Paginator;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Clock\DatePoint;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\KeyManagement\BlindIndexInterface;
 
 use function Symfony\Component\String\u;
 
@@ -34,8 +36,11 @@ use function Symfony\Component\String\u;
  */
 class PostRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        #[Autowire(service: 'app.index.post_title')]
+        private readonly BlindIndexInterface $titleIndex,
+    ) {
         parent::__construct($registry, Post::class);
     }
 
@@ -65,40 +70,83 @@ class PostRepository extends ServiceEntityRepository
     {
         $searchTerms = $this->extractSearchTerms($query);
 
-        if (0 === \count($searchTerms)) {
+        if ([] === $searchTerms) {
             return [];
         }
 
-        $queryBuilder = $this->createQueryBuilder('p');
+        $connection = $this->getEntityManager()->getConnection();
+        $metadata = $this->getClassMetadata();
+        $table = $connection->quoteSingleIdentifier($metadata->getTableName());
+        $idColumn = $connection->quoteSingleIdentifier($metadata->getColumnName('id'));
+        $indexColumn = $connection->quoteSingleIdentifier($metadata->getColumnName('titleIndexes'));
 
-        foreach ($searchTerms as $key => $term) {
-            $queryBuilder
-                ->orWhere('p.title LIKE :t_'.$key)
-                ->setParameter('t_'.$key, '%'.$term.'%')
-            ;
+        $ids = [];
+
+        foreach ($searchTerms as $term) {
+            $tags = $this->titleIndex->allOf($term);
+
+            if ([] === $tags) {
+                continue;
+            }
+
+            $sql = \sprintf(
+                'SELECT %s FROM %s WHERE %s @> CAST(:tags AS text[])',
+                $idColumn,
+                $table,
+                $indexColumn,
+            );
+
+            $tagLiteral = '{'.implode(',', $tags).'}';
+
+            foreach ($connection->executeQuery($sql, ['tags' => $tagLiteral])->fetchFirstColumn() as $id) {
+                $ids[(int) $id] = true;
+            }
         }
 
-        /** @var Post[] $result */
-        $result = $queryBuilder
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var Post[] $posts */
+        $posts = $this->createQueryBuilder('p')
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', array_keys($ids))
             ->orderBy('p.publishedAt', 'DESC')
-            ->setMaxResults($limit)
             ->getQuery()
             ->getResult()
         ;
 
-        return $result;
+        $needles = array_map(static fn (string $term): string => mb_strtolower($term), $searchTerms);
+
+        // The tags narrow the candidates. Decrypt the titles to remove the
+        // candidates that share the trigrams but not the searched fragment.
+        $posts = array_filter($posts, static function (Post $post) use ($needles): bool {
+            $title = mb_strtolower((string) $post->getTitle());
+
+            foreach ($needles as $needle) {
+                if (str_contains($title, $needle)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        return \array_slice($posts, 0, $limit);
     }
 
     /**
      * Transforms the search string into an array of search terms.
      *
-     * @return string[]
+     * @return list<string>
      */
     private function extractSearchTerms(string $searchQuery): array
     {
         $terms = array_unique(u($searchQuery)->replaceMatches('/[[:space:]]+/', ' ')->trim()->split(' '));
 
-        // ignore the search terms that are too short
-        return array_filter($terms, static fn ($term) => 2 <= $term->length());
+        // A trigram needs at least three characters.
+        $terms = array_filter($terms, static fn ($term) => 3 <= $term->length());
+
+        return array_values(array_map(static fn ($term): string => (string) $term, $terms));
     }
 }
