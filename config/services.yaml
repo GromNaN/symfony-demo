@@ -42,3 +42,7 @@ services:
                 class: Symfony\Component\KeyManagement\BlindIndex\Projection\Email
         tags:
             - { name: key_management.blind_index, index: 'user-email' }
+
+    App\Security\EmailUserProvider:
+        arguments:
+            $emailIndex: '@app.index.user_email'
