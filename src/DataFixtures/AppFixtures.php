@@ -15,6 +15,7 @@ use App\Entity\Comment;
 use App\Entity\Post;
 use App\Entity\Tag;
 use App\Entity\User;
+use App\KeyManagement\PostTitleIndexer;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Clock\DatePoint;
@@ -29,6 +30,7 @@ final class AppFixtures extends Fixture
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly SluggerInterface $slugger,
+        private readonly PostTitleIndexer $postTitleIndexer,
     ) {
     }
 
@@ -75,6 +77,7 @@ final class AppFixtures extends Fixture
         foreach ($this->getPostData() as [$title, $slug, $summary, $content, $publishedAt, $author, $tags]) {
             $post = new Post();
             $post->setTitle($title);
+            $this->postTitleIndexer->index($post);
             $post->setSlug($slug);
             $post->setSummary($summary);
             $post->setContent($content);

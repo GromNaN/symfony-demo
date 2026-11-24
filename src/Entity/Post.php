@@ -11,6 +11,7 @@
 
 namespace App\Entity;
 
+use App\Doctrine\TextArrayType;
 use App\Repository\PostRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -44,6 +45,12 @@ class Post
     #[Encrypted(key: 'post.title')]
     #[Assert\NotBlank]
     private ?string $title = null;
+
+    /**
+     * @var list<string>
+     */
+    #[ORM\Column(type: TextArrayType::class)]
+    private array $titleIndexes = [];
 
     #[ORM\Column(type: Types::STRING)]
     private ?string $slug = null;
@@ -101,6 +108,22 @@ class Post
     public function setTitle(?string $title): void
     {
         $this->title = $title;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getTitleIndexes(): array
+    {
+        return $this->titleIndexes;
+    }
+
+    /**
+     * @param list<string> $titleIndexes
+     */
+    public function setTitleIndexes(array $titleIndexes): void
+    {
+        $this->titleIndexes = $titleIndexes;
     }
 
     public function getSlug(): ?string

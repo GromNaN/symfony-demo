@@ -30,6 +30,19 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    app.index.post_title:
+        class: Symfony\Component\KeyManagement\BlindIndex
+        arguments:
+            $kms: '@key_management.vault'
+            $wrappedKey: !service
+                class: Symfony\Component\KeyManagement\Ciphertext
+                arguments: ['%env(base64:APP_INDEX_KEY)%', 'app-dek']
+            $name: 'post-title'
+            $projection: !service
+                class: App\KeyManagement\Projection\Trigram
+        tags:
+            - { name: key_management.blind_index, index: 'post-title' }
+
     app.index.user_email:
         class: Symfony\Component\KeyManagement\BlindIndex
         arguments:
