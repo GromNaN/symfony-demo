@@ -93,7 +93,7 @@ final class AddUserCommandTest extends AbstractCommandTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $this->getContainer()->get(UserPasswordHasherInterface::class);
 
-        $user = $repository->findOneByEmail($this->userData['email']);
+        $user = $repository->findOneByUsername($this->userData['username']);
 
         $this->assertNotNull($user);
         $this->assertSame($this->userData['full-name'], $user->getFullName());

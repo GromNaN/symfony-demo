@@ -74,7 +74,7 @@ final class UserControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/en/profile/edit', Response::HTTP_SEE_OTHER);
 
-        $user = $userRepository->findOneByEmail($newUserEmail);
+        $user = $userRepository->findOneByUsername('jane_admin');
 
         $this->assertNotNull($user);
         $this->assertSame($newUserEmail, $user->getEmail());
