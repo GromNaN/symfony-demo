@@ -83,12 +83,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getUserIdentifier(): string
     {
-        return (string) $this->username;
+        return (string) $this->email;
     }
 
     public function getUsername(): string
     {
-        return $this->getUserIdentifier();
+        return (string) $this->username;
     }
 
     public function setUsername(string $username): void
@@ -151,18 +151,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * @return array{int|null, string|null, string|null}
+     * @return array{int|null, string|null, string|null, string|null}
      */
     public function __serialize(): array
     {
-        return [$this->id, $this->username, $this->password];
+        return [$this->id, $this->username, $this->email, $this->password];
     }
 
     /**
-     * @param array{int|null, string, string} $data
+     * @param array{int|null, string, string, string} $data
      */
     public function __unserialize(array $data): void
     {
-        [$this->id, $this->username, $this->password] = $data;
+        [$this->id, $this->username, $this->email, $this->password] = $data;
     }
 }
