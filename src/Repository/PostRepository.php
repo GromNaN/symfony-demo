@@ -11,11 +11,12 @@
 
 namespace App\Repository;
 
-use App\Entity\Post;
-use App\Entity\Tag;
+use App\Document\Post;
 use App\Pagination\Paginator;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
+use Doctrine\Bundle\MongoDBBundle\Repository\ServiceDocumentRepository;
+use Doctrine\ODM\MongoDB\Iterator\Iterator;
+use MongoDB\BSON\Regex;
 use Symfony\Component\Clock\DatePoint;
 
 use function Symfony\Component\String\u;
@@ -24,40 +25,66 @@ use function Symfony\Component\String\u;
  * This custom Doctrine repository contains some methods which are useful when
  * querying for blog post information.
  *
- * See https://symfony.com/doc/current/doctrine.html#querying-for-objects-the-repository
- *
- * @author Ryan Weaver <weaverryan@gmail.com>
- * @author Javier Eguiluz <javier.eguiluz@gmail.com>
- * @author Yonel Ceruto <yonelceruto@gmail.com>
- *
- * @method Post|null findOneByTitle(string $postTitle)
- *
- * @template-extends ServiceEntityRepository<Post>
+ * @template-extends ServiceDocumentRepository<Post>
  */
-class PostRepository extends ServiceEntityRepository
+class PostRepository extends ServiceDocumentRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Post::class);
     }
 
-    public function findLatest(int $page = 1, ?Tag $tag = null): Paginator
+    public function findOneByTitle(string $title): ?Post
     {
-        $qb = $this->createQueryBuilder('p')
-            ->addSelect('a', 't')
-            ->innerJoin('p.author', 'a')
-            ->leftJoin('p.tags', 't')
-            ->where('p.publishedAt <= :now')
-            ->orderBy('p.publishedAt', 'DESC')
-            ->setParameter('now', new DatePoint())
-        ;
+        return $this->findOneBy(['title' => $title]);
+    }
 
-        if (null !== $tag) {
-            $qb->andWhere(':tag MEMBER OF p.tags')
-                ->setParameter('tag', $tag);
+    public function findLatest(int $page = 1, ?string $tagName = null): Paginator
+    {
+        $queryBuilder = $this->createQueryBuilder()
+            ->field('publishedAt')->lte(new DatePoint())
+            ->sort('publishedAt', 'desc');
+
+        if (null !== $tagName) {
+            // Tags are embedded documents, the dot notation targets the name
+            // field inside the embedded tag list.
+            $queryBuilder->field('tags.name')->equals($tagName);
         }
 
-        return new Paginator($qb)->paginate($page);
+        return new Paginator($queryBuilder)->paginate($page);
+    }
+
+    /**
+     * Returns the names of the tags used by all the posts.
+     *
+     * The aggregation unwinds the embedded tag list and groups the names, so
+     * each tag name is returned once, in alphabetical order.
+     *
+     * @return string[]
+     */
+    public function findDistinctTagNames(): array
+    {
+        $cursor = $this->dm->getDocumentCollection(Post::class)->aggregate([
+            ['$unwind' => '$tags'],
+            ['$group' => ['_id' => '$tags.name']],
+            ['$sort' => ['_id' => 1]],
+        ]);
+
+        $tagNames = [];
+
+        foreach ($cursor as $result) {
+            if (!$result instanceof \stdClass) {
+                continue;
+            }
+
+            $tagName = $result->_id ?? null;
+
+            if (\is_string($tagName)) {
+                $tagNames[] = $tagName;
+            }
+        }
+
+        return $tagNames;
     }
 
     /**
@@ -71,24 +98,34 @@ class PostRepository extends ServiceEntityRepository
             return [];
         }
 
-        $queryBuilder = $this->createQueryBuilder('p');
+        $queryBuilder = $this->createQueryBuilder();
 
-        foreach ($searchTerms as $key => $term) {
-            $queryBuilder
-                ->orWhere('p.title LIKE :t_'.$key)
-                ->setParameter('t_'.$key, '%'.$term.'%')
-            ;
+        foreach ($searchTerms as $term) {
+            $queryBuilder->addOr(
+                $queryBuilder->expr()
+                    ->field('title')->equals(new Regex(preg_quote((string) $term, '/'), 'i'))
+            );
         }
 
-        /** @var Post[] $result */
         $result = $queryBuilder
-            ->orderBy('p.publishedAt', 'DESC')
-            ->setMaxResults($limit)
+            ->limit($limit)
+            ->sort('publishedAt', 'desc')
             ->getQuery()
-            ->getResult()
-        ;
+            ->execute();
 
-        return $result;
+        if (!$result instanceof Iterator) {
+            throw new \UnexpectedValueException('The post search query did not return an iterator.');
+        }
+
+        $posts = [];
+
+        foreach ($result as $post) {
+            if ($post instanceof Post) {
+                $posts[] = $post;
+            }
+        }
+
+        return $posts;
     }
 
     /**

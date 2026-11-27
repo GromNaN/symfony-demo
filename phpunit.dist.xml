@@ -40,9 +40,9 @@
     </source>
 
     <extensions>
-        <!-- it begins a database transaction before every testcase and rolls it back after
-             the test finished, so tests can manipulate the database without affecting other tests -->
-        <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension" />
+        <!-- Rebuilds the MongoDB test database before every testcase, because
+             MongoDB does not roll back the documents written by a test. -->
+        <bootstrap class="App\Tests\ResetMongoDatabaseExtension" />
 
         <!-- Run `composer require symfony/panther` before enabling this extension -->
         <!-- <bootstrap class="Symfony\Component\Panther\ServerExtension" /> -->

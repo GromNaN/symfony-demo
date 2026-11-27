@@ -11,11 +11,11 @@
 
 namespace App\DataFixtures;
 
-use App\Entity\Comment;
-use App\Entity\Post;
-use App\Entity\Tag;
-use App\Entity\User;
-use Doctrine\Bundle\FixturesBundle\Fixture;
+use App\Document\Comment;
+use App\Document\Post;
+use App\Document\Tag;
+use App\Document\User;
+use Doctrine\Bundle\MongoDBBundle\Fixture\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -35,7 +35,6 @@ final class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $this->loadUsers($manager);
-        $this->loadTags($manager);
         $this->loadPosts($manager);
     }
 
@@ -57,19 +56,6 @@ final class AppFixtures extends Fixture
         $manager->flush();
     }
 
-    private function loadTags(ObjectManager $manager): void
-    {
-        foreach ($this->getTagData() as $name) {
-            $tag = new Tag($name);
-
-            $manager->persist($tag);
-
-            $this->addReference('tag-'.$name, $tag);
-        }
-
-        $manager->flush();
-    }
-
     private function loadPosts(ObjectManager $manager): void
     {
         foreach ($this->getPostData() as [$title, $slug, $summary, $content, $publishedAt, $author, $tags]) {
@@ -86,7 +72,7 @@ final class AppFixtures extends Fixture
                 $comment = new Comment();
                 $comment->setAuthor($this->getReference('john_user', User::class));
                 $comment->setContent($this->getRandomText(random_int(255, 512)));
-                $comment->setPublishedAt(new DatePoint('now + '.$i.'seconds'));
+                $comment->setPublishedAt(new DatePoint('now - '.$i.' seconds'));
 
                 $post->addComment($comment);
             }
@@ -258,7 +244,7 @@ final class AppFixtures extends Fixture
         $selectedTags = \array_slice($tagNames, 0, random_int(2, 4));
 
         return array_map(
-            fn ($tagName) => $this->getReference('tag-'.$tagName, Tag::class),
+            static fn (string $tagName) => new Tag($tagName),
             $selectedTags
         );
     }

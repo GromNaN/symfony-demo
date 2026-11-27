@@ -11,8 +11,7 @@
 
 namespace App\Form\DataTransformer;
 
-use App\Entity\Tag;
-use App\Repository\TagRepository;
+use App\Document\Tag;
 use Symfony\Component\Form\DataTransformerInterface;
 
 use function Symfony\Component\String\u;
@@ -20,6 +19,9 @@ use function Symfony\Component\String\u;
 /**
  * This data transformer is used to translate the array of tags into a comma separated format
  * that can be displayed and managed by Bootstrap-tagsinput js plugin (and back on submit).
+ *
+ * Tags are embedded in posts, so the transformer creates a tag document for
+ * every name entered by the user.
  *
  * See https://symfony.com/doc/current/form/data_transformers.html
  *
@@ -30,11 +32,6 @@ use function Symfony\Component\String\u;
  */
 final readonly class TagArrayToStringTransformer implements DataTransformerInterface
 {
-    public function __construct(
-        private TagRepository $tags,
-    ) {
-    }
-
     public function transform($tags): string
     {
         // The value received is an array of Tag objects generated with
@@ -57,24 +54,7 @@ final readonly class TagArrayToStringTransformer implements DataTransformerInter
 
         $names = array_filter(array_unique($this->trim(u($string)->split(','))));
 
-        // Get the current tags and find the new ones that should be created.
-        /** @var Tag[] $tags */
-        $tags = $this->tags->findBy([
-            'name' => $names,
-        ]);
-
-        $newNames = array_diff($names, $tags);
-
-        foreach ($newNames as $name) {
-            $tags[] = new Tag($name);
-
-            // There's no need to persist these new tags because Doctrine does that automatically
-            // thanks to the cascade={"persist"} option in the App\Entity\Post::$tags property.
-        }
-
-        // Return an array of tags to transform them back into a Doctrine Collection.
-        // See Symfony\Bridge\Doctrine\Form\DataTransformer\CollectionToArrayTransformer::reverseTransform()
-        return $tags;
+        return array_map(static fn (string $name) => new Tag($name), $names);
     }
 
     /**

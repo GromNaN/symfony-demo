@@ -11,9 +11,8 @@
 
 namespace App\Tests\Form\DataTransformer;
 
-use App\Entity\Tag;
+use App\Document\Tag;
 use App\Form\DataTransformer\TagArrayToStringTransformer;
-use App\Repository\TagRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,7 +27,7 @@ final class TagArrayToStringTransformerTest extends TestCase
      */
     public function testCreateTheRightAmountOfTags(): void
     {
-        $tags = $this->getMockedTransformer()->reverseTransform('Hello, Demo, How');
+        $tags = $this->getTransformer()->reverseTransform('Hello, Demo, How');
 
         $this->assertCount(3, $tags);
         $this->assertSame('Hello', $tags[0]->getName());
@@ -40,7 +39,7 @@ final class TagArrayToStringTransformerTest extends TestCase
      */
     public function testCreateTheRightAmountOfTagsWithTooManyCommas(): void
     {
-        $transformer = $this->getMockedTransformer();
+        $transformer = $this->getTransformer();
 
         $this->assertCount(3, $transformer->reverseTransform('Hello, Demo,, How'));
         $this->assertCount(3, $transformer->reverseTransform('Hello, Demo, How,'));
@@ -51,7 +50,7 @@ final class TagArrayToStringTransformerTest extends TestCase
      */
     public function testTrimNames(): void
     {
-        $tags = $this->getMockedTransformer()->reverseTransform('   Hello   ');
+        $tags = $this->getTransformer()->reverseTransform('   Hello   ');
 
         $this->assertSame('Hello', $tags[0]->getName());
     }
@@ -61,25 +60,21 @@ final class TagArrayToStringTransformerTest extends TestCase
      */
     public function testDuplicateNames(): void
     {
-        $tags = $this->getMockedTransformer()->reverseTransform('Hello, Hello, Hello');
+        $tags = $this->getTransformer()->reverseTransform('Hello, Hello, Hello');
 
         $this->assertCount(1, $tags);
     }
 
     /**
-     * Ensures that the transformer uses tags already persisted in the database.
+     * Ensures that every name entered by the user creates an embedded tag.
      */
-    public function testUsesAlreadyDefinedTags(): void
+    public function testCreatesATagForEveryName(): void
     {
-        $persistedTags = [
-            new Tag('Hello'),
-            new Tag('World'),
-        ];
-        $tags = $this->getMockedTransformer($persistedTags)->reverseTransform('Hello, World, How, Are, You');
+        $tags = $this->getTransformer()->reverseTransform('Hello, World, How, Are, You');
 
         $this->assertCount(5, $tags);
-        $this->assertSame($persistedTags[0], $tags[0]);
-        $this->assertSame($persistedTags[1], $tags[1]);
+        $this->assertSame('Hello', $tags[0]->getName());
+        $this->assertSame('You', $tags[4]->getName());
     }
 
     /**
@@ -92,26 +87,13 @@ final class TagArrayToStringTransformerTest extends TestCase
             new Tag('Hello'),
             new Tag('World'),
         ];
-        $transformed = $this->getMockedTransformer()->transform($persistedTags);
+        $transformed = $this->getTransformer()->transform($persistedTags);
 
         $this->assertSame('Hello,World', $transformed);
     }
 
-    /**
-     * This helper method mocks the real TagArrayToStringTransformer class to
-     * simplify the tests. See https://phpunit.de/manual/current/en/test-doubles.html.
-     *
-     * @param array<int, object> $findByReturnValues The values returned when calling to the findBy() method
-     */
-    private function getMockedTransformer(array $findByReturnValues = []): TagArrayToStringTransformer
+    private function getTransformer(): TagArrayToStringTransformer
     {
-        $tagRepository = $this->getMockBuilder(TagRepository::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $tagRepository->expects($this->any())
-            ->method('findBy')
-            ->willReturn($findByReturnValues);
-
-        return new TagArrayToStringTransformer($tagRepository);
+        return new TagArrayToStringTransformer();
     }
 }

@@ -9,8 +9,9 @@ You can also learn about these practices in [the official Symfony Book][5].
 Requirements
 ------------
 
-  * PHP 8.2.0 or higher;
-  * PDO-SQLite PHP extension enabled;
+  * PHP 8.4.0 or higher;
+  * MongoDB PHP driver extension (`ext-mongodb`) enabled;
+  * a MongoDB server, version 7.0 or higher;
   * and the [usual Symfony application requirements][2].
 
 Installation
@@ -41,8 +42,17 @@ composer install
 Usage
 -----
 
-There's no need to configure anything before running the application. There are
-2 different ways of running this application depending on your needs:
+Start a MongoDB server and set the `MONGODB_URI` environment variable if it
+does not run at `mongodb://127.0.0.1:27017`. Then create the collections and
+load the sample data:
+
+```bash
+cd my_project/
+php bin/console doctrine:mongodb:schema:create
+php bin/console doctrine:mongodb:fixtures:load --append
+```
+
+There are 2 different ways of running this application depending on your needs:
 
 **Option 1.** [Download Symfony CLI][4] and run this command:
 
@@ -66,7 +76,8 @@ php -S localhost:8000 -t public/
 Tests
 -----
 
-Execute this command to run tests:
+The tests rebuild the `symfony_demo_test` database before each test, so the
+MongoDB server must be running. Execute this command to run tests:
 
 ```bash
 cd my_project/

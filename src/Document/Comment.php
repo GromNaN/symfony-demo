@@ -9,46 +9,35 @@
  * file that was distributed with this source code.
  */
 
-namespace App\Entity;
+namespace App\Document;
 
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
 use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\Validator\Constraints as Assert;
 
 use function Symfony\Component\String\u;
 
 /**
- * Defines the properties of the Comment entity to represent the blog comments.
- *
- * See https://symfony.com/doc/current/doctrine.html#creating-an-entity-class
- *
- * @author Ryan Weaver <weaverryan@gmail.com>
- * @author Javier Eguiluz <javier.eguiluz@gmail.com>
+ * Defines the properties of the Comment document to represent the blog comments.
  */
-#[ORM\Entity]
-#[ORM\Table(name: 'symfony_demo_comment')]
+#[ODM\Document(collection: 'symfony_demo_comment')]
 class Comment
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
+    #[ODM\Id(strategy: 'INCREMENT', type: 'int')]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(targetEntity: Post::class, inversedBy: 'comments')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ODM\ReferenceOne(targetDocument: Post::class, inversedBy: 'comments', storeAs: 'id')]
     private ?Post $post = null;
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ODM\Field(type: 'string')]
     #[Assert\NotBlank(message: 'comment.blank')]
     #[Assert\Length(min: 5, max: 10000, minMessage: 'comment.too_short', maxMessage: 'comment.too_long')]
     private ?string $content = null;
 
-    #[ORM\Column(type: 'date_point')]
+    #[ODM\Field(type: 'date_point')]
     private DatePoint $publishedAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ODM\ReferenceOne(targetDocument: User::class, storeAs: 'id')]
     private ?User $author = null;
 
     public function __construct()

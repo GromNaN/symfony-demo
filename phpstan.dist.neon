@@ -1,22 +1,20 @@
 includes:
     - phpstan-baseline.neon
-    - vendor/phpstan/phpstan-doctrine/extension.neon
     - vendor/phpstan/phpstan-symfony/extension.neon
     - vendor/phpstan/phpstan-symfony/rules.neon
 
 parameters:
-    doctrine:
-        objectManagerLoader: tests/object-manager.php
-
     excludePaths:
         - config/reference.php
 
     ignoreErrors:
         - identifier: missingType.generics
+        # The document identifiers are assigned by Doctrine ODM through reflection.
         -
-            message: '#^Method App\\Kernel\:\:getAllowedEnvs\(\) is unused\.$#'
-            identifier: method.unused
-            path: src/Kernel.php
+            identifier: property.unusedType
+            paths:
+                - src/Document/Comment.php
+                - src/Document/Post.php
 
     level: 6
     paths:

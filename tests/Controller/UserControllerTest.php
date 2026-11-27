@@ -11,7 +11,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\User;
+use App\Document\User;
 use App\Repository\UserRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

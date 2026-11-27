@@ -11,8 +11,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Post;
-use Doctrine\Bundle\DoctrineBundle\Registry;
+use App\Document\Post;
+use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,8 +58,8 @@ final class DefaultControllerTest extends WebTestCase
         $client = static::createClient();
 
         // the service container is always available via the test client
-        /** @var Registry $registry */
-        $registry = $client->getContainer()->get('doctrine');
+        /** @var ManagerRegistry $registry */
+        $registry = $client->getContainer()->get('doctrine_mongodb');
 
         /** @var Post $blogPost */
         $blogPost = $registry->getRepository(Post::class)->find(1);

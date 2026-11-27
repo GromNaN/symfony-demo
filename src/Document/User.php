@@ -9,25 +9,20 @@
  * file that was distributed with this source code.
  */
 
-namespace App\Entity;
+namespace App\Document;
 
 use App\Repository\UserRepository;
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
+use Doctrine\Bundle\MongoDBBundle\Validator\Constraints\Unique;
+use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Defines the properties of the User entity to represent the application users.
- *
- * See https://symfony.com/doc/current/doctrine.html#creating-an-entity-class
- *
- * @author Ryan Weaver <weaverryan@gmail.com>
- * @author Javier Eguiluz <javier.eguiluz@gmail.com>
+ * Defines the properties of the User document to represent the application users.
  */
-#[ORM\Entity(repositoryClass: UserRepository::class)]
-#[ORM\Table(name: 'symfony_demo_user')]
+#[ODM\Document(collection: 'symfony_demo_user', repositoryClass: UserRepository::class)]
+#[Unique(fields: ['username'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     // We can use constants for roles to find usages all over the application rather
@@ -36,31 +31,31 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     final public const ROLE_USER = 'ROLE_USER';
     final public const ROLE_ADMIN = 'ROLE_ADMIN';
 
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
+    #[ODM\Id(strategy: 'INCREMENT', type: 'int')]
     private ?int $id = null;
 
-    #[ORM\Column(type: Types::STRING)]
+    #[ODM\Field(type: 'string')]
     #[Assert\NotBlank]
     private ?string $fullName = null;
 
-    #[ORM\Column(type: Types::STRING, unique: true)]
+    #[ODM\Field(type: 'string')]
+    #[ODM\UniqueIndex]
     #[Assert\NotBlank]
     #[Assert\Length(min: 2, max: 50)]
     private ?string $username = null;
 
-    #[ORM\Column(type: Types::STRING, unique: true)]
+    #[ODM\Field(type: 'string')]
+    #[ODM\UniqueIndex]
     #[Assert\Email]
     private ?string $email = null;
 
-    #[ORM\Column(type: Types::STRING)]
+    #[ODM\Field(type: 'string')]
     private ?string $password = null;
 
     /**
      * @var string[]
      */
-    #[ORM\Column(type: Types::JSON)]
+    #[ODM\Field(type: 'collection')]
     private array $roles = [];
 
     public function getId(): ?int

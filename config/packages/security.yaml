@@ -7,11 +7,9 @@ security:
 
     providers:
         # https://symfony.com/doc/current/security/user_provider.html
-        # In this example, users are stored via Doctrine in the database
-        # To see the users at src/App/DataFixtures/ORM/LoadFixtures.php
-        # To load users from somewhere else: https://symfony.com/doc/current/security/user_provider.html#creating-a-custom-user-provider
+        # In this example, users are stored in MongoDB through Doctrine ODM.
         database_users:
-            entity: { class: App\Entity\User, property: username }
+            id: App\Security\UserProvider
 
     # https://symfony.com/doc/current/security.html#a-authentication-firewalls
     firewalls:

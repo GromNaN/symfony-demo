@@ -71,9 +71,9 @@ jobs:
               if: always() && steps.install.outcome == 'success'
               run: ./bin/console lint:container --no-debug
 
-            - name: Lint Doctrine entities
+            - name: Lint Doctrine documents
               if: always() && steps.install.outcome == 'success'
-              run: ./bin/console doctrine:schema:validate --skip-sync -vvv --no-interaction
+              run: ./bin/console doctrine:mongodb:mapping:info --no-interaction
 
             - name: Check if any dependencies are compromised
               if: always() && steps.install.outcome == 'success'

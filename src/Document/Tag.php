@@ -9,38 +9,25 @@
  * file that was distributed with this source code.
  */
 
-namespace App\Entity;
+namespace App\Document;
 
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
 
 /**
- * Defines the properties of the Tag entity to represent the post tags.
+ * Defines the properties of the Tag embedded document.
  *
- * See https://symfony.com/doc/current/doctrine.html#creating-an-entity-class
- *
- * @author Yonel Ceruto <yonelceruto@gmail.com>
+ * Tags are embedded in the posts that use them. There is no separate tag
+ * collection: a post owns its tags.
  */
-#[ORM\Entity]
-#[ORM\Table(name: 'symfony_demo_tag')]
+#[ODM\EmbeddedDocument]
 class Tag implements \Stringable, \JsonSerializable
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
-    private ?int $id = null;
-
-    #[ORM\Column(type: Types::STRING, unique: true)]
-    private readonly string $name;
+    #[ODM\Field(type: 'string')]
+    private string $name;
 
     public function __construct(string $name)
     {
         $this->name = $name;
-    }
-
-    public function getId(): ?int
-    {
-        return $this->id;
     }
 
     public function getName(): string
@@ -50,7 +37,7 @@ class Tag implements \Stringable, \JsonSerializable
 
     public function jsonSerialize(): string
     {
-        // This entity implements JsonSerializable (http://php.net/manual/en/class.jsonserializable.php)
+        // This document implements JsonSerializable (http://php.net/manual/en/class.jsonserializable.php)
         // so this method is used to customize its JSON representation when json_encode()
         // is called, for example in tags|json_encode (templates/form/fields.html.twig)
 

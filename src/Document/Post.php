@@ -9,73 +9,67 @@
  * file that was distributed with this source code.
  */
 
-namespace App\Entity;
+namespace App\Document;
 
 use App\Repository\PostRepository;
+use Doctrine\Bundle\MongoDBBundle\Validator\Constraints\Unique;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
 use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Defines the properties of the Post entity to represent the blog posts.
- *
- * See https://symfony.com/doc/current/doctrine.html#creating-an-entity-class
- *
- * @author Ryan Weaver <weaverryan@gmail.com>
- * @author Javier Eguiluz <javier.eguiluz@gmail.com>
- * @author Yonel Ceruto <yonelceruto@gmail.com>
+ * Defines the properties of the Post document to represent the blog posts.
  */
-#[ORM\Entity(repositoryClass: PostRepository::class)]
-#[ORM\Table(name: 'symfony_demo_post')]
-#[UniqueEntity(fields: ['slug'], errorPath: 'title', message: 'post.slug_unique')]
+#[ODM\Document(collection: 'symfony_demo_post', repositoryClass: PostRepository::class)]
+#[Unique(fields: ['slug'], errorPath: 'title', message: 'post.slug_unique')]
 class Post
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
+    #[ODM\Id(strategy: 'INCREMENT', type: 'int')]
     private ?int $id = null;
 
-    #[ORM\Column(type: Types::STRING)]
+    #[ODM\Field(type: 'string')]
     #[Assert\NotBlank]
     private ?string $title = null;
 
-    #[ORM\Column(type: Types::STRING)]
+    #[ODM\Field(type: 'string')]
+    #[ODM\UniqueIndex]
     private ?string $slug = null;
 
-    #[ORM\Column(type: Types::STRING)]
+    #[ODM\Field(type: 'string')]
     #[Assert\NotBlank(message: 'post.blank_summary')]
     #[Assert\Length(max: 255)]
     private ?string $summary = null;
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ODM\Field(type: 'string')]
     #[Assert\NotBlank(message: 'post.blank_content')]
     #[Assert\Length(min: 10, minMessage: 'post.too_short_content')]
     private ?string $content = null;
 
-    #[ORM\Column(type: 'date_point')]
+    #[ODM\Field(type: 'date_point')]
     private DatePoint $publishedAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ODM\ReferenceOne(targetDocument: User::class, storeAs: 'id')]
     private ?User $author = null;
 
     /**
      * @var Collection<int, Comment>
      */
-    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post', orphanRemoval: true, cascade: ['persist'])]
-    #[ORM\OrderBy(['publishedAt' => 'DESC'])]
+    #[ODM\ReferenceMany(
+        targetDocument: Comment::class,
+        mappedBy: 'post',
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true,
+        storeAs: 'id',
+        sort: ['publishedAt' => 'desc'],
+    )]
     private Collection $comments;
 
     /**
      * @var Collection<int, Tag>
      */
-    #[ORM\ManyToMany(targetEntity: Tag::class, cascade: ['persist'])]
-    #[ORM\JoinTable(name: 'symfony_demo_post_tag')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ODM\EmbedMany(targetDocument: Tag::class, strategy: 'atomicSet')]
     #[Assert\Count(max: 4, maxMessage: 'post.too_many_tags')]
     private Collection $tags;
 
