@@ -32,10 +32,13 @@ final readonly class UserProvider implements UserProviderInterface
 
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
-        $user = $this->users->findOneByUsername($identifier);
+        // The login form receives the email. The email field is encrypted,
+        // the driver encrypts the query parameter and the server runs the
+        // equality match.
+        $user = $this->users->findOneByEmail($identifier);
 
         if (null === $user) {
-            throw new UserNotFoundException(\sprintf('User "%s" not found.', $identifier));
+            throw new UserNotFoundException(\sprintf('User with email "%s" not found.', $identifier));
         }
 
         return $user;

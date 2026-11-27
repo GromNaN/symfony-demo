@@ -11,18 +11,18 @@ import { Controller } from '@hotwired/stimulus';
  */
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-  static targets = ['username', 'password']
+  static targets = ['email', 'password']
 
   // /!\ in a real application, the user/password should never be hardcoded /!\
   // but for the demo application, it's very convenient to do so
 
   prefillJohnUser() {
-    this.usernameTarget.value = 'john_user'
+    this.emailTarget.value = 'john_user@symfony.com'
     this.passwordTarget.value = 'kitten'
   }
 
   prefillJaneAdmin() {
-    this.usernameTarget.value = 'jane_admin'
+    this.emailTarget.value = 'jane_admin@symfony.com'
     this.passwordTarget.value = 'kitten'
   }
 

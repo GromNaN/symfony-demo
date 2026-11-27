@@ -75,6 +75,9 @@ The `--purge-with-delete` option keeps the collections created by the schema
 command. Dropping and recreating an encrypted collection creates new data
 encryption keys.
 
+Log in with an email from the fixtures, for example `jane_admin@symfony.com`
+and the password `kitten`.
+
 There are 2 different ways of running this application depending on your needs:
 
 **Option 1.** [Download Symfony CLI][4] and run this command:
