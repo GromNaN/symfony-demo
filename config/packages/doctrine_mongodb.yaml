@@ -7,6 +7,20 @@ doctrine_mongodb:
             server: '%env(MONGODB_URI)%'
             options: {}
 
+            # Queryable Encryption is automatic: the driver encrypts and
+            # decrypts the fields declared with the #[Encrypt] attribute.
+            autoEncryption:
+                # The local KMS provider is for development only. Production
+                # deployments use a real KMS such as AWS, Azure, GCP or KMIP.
+                kmsProvider:
+                    type: local
+                    key: '%env(MONGODB_KMS_KEY)%'
+                extraOptions:
+                    # Queryable Encryption requires the Automatic Encryption
+                    # Shared Library. mongocryptd is not supported.
+                    cryptSharedLibPath: '%env(CRYPT_SHARED_LIB_PATH)%'
+                    cryptSharedLibRequired: true
+
     default_database: '%env(MONGODB_DB)%'
 
     document_managers:

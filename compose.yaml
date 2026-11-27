@@ -1,0 +1,16 @@
+services:
+    mongodb:
+        # MongoDB Atlas Local is a single-node replica set with the Atlas
+        # features, including Queryable Encryption.
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+            - "27017:27017"
+        ulimits:
+            nofile:
+                soft: 64000
+                hard: 64000
+        volumes:
+            - mongodb_data:/data/db
+
+volumes:
+    mongodb_data:

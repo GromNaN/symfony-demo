@@ -19,13 +19,19 @@ jobs:
         continue-on-error: false
 
         env:
-            MONGODB_URI: "mongodb://127.0.0.1:27017"
+            MONGODB_URI: "mongodb://127.0.0.1:27017/?directConnection=true"
+            CRYPT_SHARED_LIB_PATH: ${{ github.workspace }}/.mongodb/mongo_crypt_v1.so
 
         services:
             mongodb:
-                image: mongo:8.0
+                # MongoDB Atlas Local is a single-node replica set with the
+                # Atlas features, including Queryable Encryption. The image
+                # ships its own readiness and liveness checks.
+                image: mongodb/mongodb-atlas-local:latest
                 ports:
                     - 27017:27017
+                options: >-
+                    --ulimit nofile=64000:64000
 
         strategy:
             matrix:
@@ -43,6 +49,11 @@ jobs:
                   extensions: "intl, mbstring, mongodb, zip"
                   php-version: ${{ matrix.php-version }}
                   tools: composer:v2
+
+            - name: "Download the Automatic Encryption Shared Library"
+              run: |
+                  mkdir -p .mongodb
+                  curl -fL https://downloads.mongodb.com/linux/mongo_crypt_shared_v1-linux-x86_64-enterprise-ubuntu2204-9.0.8.tgz | tar -xz -C .mongodb --strip-components=1 lib/mongo_crypt_v1.so
 
             - name: "Add PHPUnit matcher"
               run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"

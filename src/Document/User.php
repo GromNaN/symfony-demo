@@ -14,15 +14,20 @@ namespace App\Document;
 use App\Repository\UserRepository;
 use Doctrine\Bundle\MongoDBBundle\Validator\Constraints\Unique;
 use Doctrine\ODM\MongoDB\Mapping\Attribute as ODM;
+use Doctrine\ODM\MongoDB\Mapping\EncryptQuery;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Defines the properties of the User document to represent the application users.
+ *
+ * The email and full name are encrypted with MongoDB Queryable Encryption.
+ * The application only ever handles the plaintext values.
  */
 #[ODM\Document(collection: 'symfony_demo_user', repositoryClass: UserRepository::class)]
 #[Unique(fields: ['username'])]
+#[Unique(fields: ['email'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     // We can use constants for roles to find usages all over the application rather
@@ -34,7 +39,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ODM\Id(strategy: 'INCREMENT', type: 'int')]
     private ?int $id = null;
 
+    /**
+     * Encrypted, but never queried, so no query type is needed.
+     */
     #[ODM\Field(type: 'string')]
+    #[ODM\Encrypt]
     #[Assert\NotBlank]
     private ?string $fullName = null;
 
@@ -44,8 +53,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Length(min: 2, max: 50)]
     private ?string $username = null;
 
+    /**
+     * Encrypted and queryable with equality, so the application can still
+     * find a user by email. A Queryable Encryption field cannot carry a
+     * unique index, so the Unique constraint queries the encrypted field.
+     */
     #[ODM\Field(type: 'string')]
-    #[ODM\UniqueIndex]
+    #[ODM\Encrypt(queryType: EncryptQuery::Equality)]
     #[Assert\Email]
     private ?string $email = null;
 

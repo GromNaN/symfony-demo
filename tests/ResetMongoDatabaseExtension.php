@@ -26,14 +26,15 @@ use Symfony\Component\Console\Output\NullOutput;
 /**
  * Rebuilds the test database before every test.
  *
- * MongoDB does not roll back the documents written by a test. Dropping the
- * database and loading the fixtures again gives every test the same starting
- * state. The collections are created with the schema manager so they carry
- * their indexes and mapping options.
+ * MongoDB does not roll back the documents written by a test. Deleting the
+ * documents and loading the fixtures again gives every test the same starting
+ * state. The collections are created once per test run with the schema manager
+ * so they carry their indexes and encryption options.
  */
 final class ResetMongoDatabaseExtension implements Extension, PreparationStartedSubscriber
 {
     private static ?Kernel $kernel = null;
+    private static bool $databaseInitialized = false;
 
     public function bootstrap(Configuration $configuration, Facade $facade, ParameterCollection $parameters): void
     {
@@ -54,9 +55,23 @@ final class ResetMongoDatabaseExtension implements Extension, PreparationStarted
             throw new \RuntimeException('The default manager of doctrine_mongodb is not a DocumentManager.');
         }
 
+        $database = $_SERVER['MONGODB_DB'] ?? 'symfony_demo_test';
         $documentManager->clear();
-        $documentManager->getClient()->dropDatabase($_SERVER['MONGODB_DB'] ?? 'symfony_demo_test');
-        $documentManager->getSchemaManager()->createCollections();
+
+        // Creating and dropping encrypted collections on every test exhausts
+        // the open file limit of the MongoDB server. The schema is created
+        // once per test run, then each test only deletes the documents.
+        if (!self::$databaseInitialized) {
+            $documentManager->getClient()->dropDatabase($database);
+            $documentManager->getSchemaManager()->createCollections();
+            self::$databaseInitialized = true;
+        }
+
+        // Reset the identifier counters so the fixtures get the same ids in
+        // every test.
+        $documentManager->getClient()
+            ->selectCollection($database, 'doctrine_increment_ids')
+            ->deleteMany([]);
 
         $application = new Application(self::$kernel);
         $application->setAutoExit(false);

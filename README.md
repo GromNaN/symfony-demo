@@ -11,7 +11,10 @@ Requirements
 
   * PHP 8.4.0 or higher;
   * MongoDB PHP driver extension (`ext-mongodb`) enabled;
-  * a MongoDB server, version 7.0 or higher;
+  * MongoDB Atlas Local, MongoDB Atlas, or MongoDB Enterprise 7.0 or higher
+    on a replica set or a sharded cluster;
+  * the Automatic Encryption Shared Library (`mongo_crypt_v1`) installed;
+  * Docker, to run MongoDB Atlas Local with the provided compose file;
   * and the [usual Symfony application requirements][2].
 
 Installation
@@ -42,15 +45,35 @@ composer install
 Usage
 -----
 
-Start a MongoDB server and set the `MONGODB_URI` environment variable if it
-does not run at `mongodb://127.0.0.1:27017`. Then create the collections and
-load the sample data:
+The user email and full name are encrypted with Queryable Encryption. The
+application uses a local KMS provider for development: `MONGODB_KMS_KEY`
+contains a base64 encoded 96-byte key. Set `CRYPT_SHARED_LIB_PATH` to the
+path of the `mongo_crypt_v1` shared library installed on the machine.
+
+The local provider is one of the KMS types supported by Queryable Encryption,
+with AWS, Azure, GCP and KMIP. HashiCorp Vault Transit is not a Queryable
+Encryption KMS provider. Using Vault as a KMS requires its KMIP secrets
+engine, which is only available in Vault Enterprise.
+
+Start the MongoDB Atlas Local replica set with Docker:
+
+```bash
+docker compose up -d mongodb
+```
+
+Set `MONGODB_URI` if MongoDB does not run at
+`mongodb://127.0.0.1:27017/?directConnection=true`. Then create the
+collections and load the sample data:
 
 ```bash
 cd my_project/
 php bin/console doctrine:mongodb:schema:create
-php bin/console doctrine:mongodb:fixtures:load --append
+php bin/console doctrine:mongodb:fixtures:load --purge-with-delete
 ```
+
+The `--purge-with-delete` option keeps the collections created by the schema
+command. Dropping and recreating an encrypted collection creates new data
+encryption keys.
 
 There are 2 different ways of running this application depending on your needs:
 
@@ -77,7 +100,8 @@ Tests
 -----
 
 The tests rebuild the `symfony_demo_test` database before each test, so the
-MongoDB server must be running. Execute this command to run tests:
+MongoDB Atlas Local replica set must be running and `CRYPT_SHARED_LIB_PATH`
+must point to the encryption library. Execute this command to run tests:
 
 ```bash
 cd my_project/
