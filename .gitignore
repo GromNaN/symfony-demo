@@ -28,3 +28,9 @@ phpstan.neon
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
+
+###> demo ###
+/data/*.sqlite
+/config/reference.php
+/config/schema.json
+###< demo ###
