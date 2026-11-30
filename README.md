@@ -2,7 +2,7 @@ Symfony Demo with MongoDB Queryable Encryption
 ==============================================
 
 This branch is an adaptation of [symfony/demo](https://github.com/symfony/demo)
-for the SymfonyCon Warsaw 2026 talk
+for the [SymfonyCon Warsaw 2026](https://live.symfony.com/2026-warsaw-con/) talk
 [Protect Your Data with Queryable Encryption](https://jerome.tamarelle.net/slides/2026-11-27-SymfonyCon-Warsaw-Queryable-Encryption-with-Doctrine.pdf).
 
 It enables MongoDB Queryable Encryption on the user email field. The email is
