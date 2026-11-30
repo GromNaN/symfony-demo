@@ -61,13 +61,7 @@ regenerate the keys after a restart.
 Run the application with the Symfony CLI:
 
 ```bash
-symfony serve
-```
-
-Or use the built-in PHP web server:
-
-```bash
-php -S 127.0.0.1:8000 -t public/
+symfony server:start
 ```
 
 Demo accounts
