@@ -62,7 +62,13 @@ encryption keys.
 Run the application with the Symfony CLI:
 
 ```bash
-symfony server:start
+symfony serve
+```
+
+Or use the built-in PHP web server:
+
+```bash
+php -S 127.0.0.1:8000 -t public/
 ```
 
 Demo accounts
