@@ -1,81 +1,92 @@
-Symfony Demo Application
-========================
+Symfony Demo with Queryable Encryption on PostgreSQL
+====================================================
 
-The "Symfony Demo Application" is a reference application created to show how
-to develop applications following the [Symfony Best Practices][1].
+This branch is an adaptation of [symfony/demo](https://github.com/symfony/demo)
+for the SymfonyCon Warsaw 2026 talk
+[Protect Your Data with Queryable Encryption](https://jerome.tamarelle.net/slides/2026-11-27-SymfonyCon-Warsaw-Queryable-Encryption-with-Doctrine.pdf).
 
-You can also learn about these practices in [the official Symfony Book][5].
+It applies Queryable Encryption to the user email field. The email column is
+encrypted by Symfony KeyManagement, with HashiCorp Vault as the KMS, and a
+blind index keeps equality lookups working. The full name is encrypted too,
+and the email is used as the login identifier.
+
+Demos and slides
+----------------
+
+- PostgreSQL demo, this branch:
+  <https://github.com/GromNaN/symfony-demo/tree/symfonycon-2026-encryption-postgres>
+- MongoDB demo:
+  <https://github.com/GromNaN/symfony-demo/tree/symfonycon-2026-encryption-mongodb>
+- Slides:
+  <https://jerome.tamarelle.net/slides/2026-11-27-SymfonyCon-Warsaw-Queryable-Encryption-with-Doctrine.pdf>
 
 Requirements
 ------------
 
-  * PHP 8.2.0 or higher;
-  * PDO-SQLite PHP extension enabled;
-  * and the [usual Symfony application requirements][2].
+  * PHP 8.4.0 or higher;
+  * PDO PostgreSQL extension (`ext-pdo_pgsql`) enabled;
+  * Docker, to run PostgreSQL 17 and HashiCorp Vault;
+  * and the [usual Symfony application requirements](https://symfony.com/doc/current/setup.html#technical-requirements).
 
-Installation
-------------
-
-There are 3 different ways of installing this project depending on your needs:
-
-**Option 1.** [Download Symfony CLI][4] and use the `symfony` binary installed
-on your computer to run this command:
-
-```bash
-symfony new --demo my_project
-```
-
-**Option 2.** [Download Composer][6] and use the `composer` binary installed
-on your computer to run these commands:
-
-```bash
-# you can create a new project based on the Symfony Demo project...
-composer create-project symfony/symfony-demo my_project
-
-# ...or you can clone the code repository and install its dependencies
-git clone https://github.com/symfony/demo.git my_project
-cd my_project/
-composer install
-```
-
-Usage
+Setup
 -----
 
-There's no need to configure anything before running the application. There are
-2 different ways of running this application depending on your needs:
+```bash
+git clone --branch symfonycon-2026-encryption-postgres https://github.com/GromNaN/symfony-demo.git
+cd symfony-demo
+composer install
+docker compose up -d postgres vault vault-init
+php bin/console doctrine:database:create --if-not-exists
+php bin/console doctrine:schema:update --force
+php bin/console dbal:run-sql "CREATE INDEX IF NOT EXISTS post_title_indexes_gin ON symfony_demo_post USING GIN (title_indexes)"
+php bin/console doctrine:fixtures:load --no-interaction
+```
 
-**Option 1.** [Download Symfony CLI][4] and run this command:
+The GIN index is required by the substring search on the encrypted post
+titles. The schema command creates the `title_indexes` column but not the GIN
+operator class.
+
+Vault runs in development mode at `http://127.0.0.1:8200` with the root token
+`root`. Export these variables when you use the Vault CLI:
 
 ```bash
-cd my_project/
+export VAULT_ADDR=http://127.0.0.1:8200
+export VAULT_TOKEN=root
+```
+
+The Vault development server stores everything in memory. Restarting it
+invalidates the data keys and `APP_INDEX_KEY`, so reset the database and
+regenerate the keys after a restart.
+
+Run the application with the Symfony CLI:
+
+```bash
 symfony serve
 ```
 
-Then access the application in your browser at the given URL (<https://localhost:8000> by default).
-
-**Option 2.** Use a web server like Nginx or Apache to run the application
-(read the documentation about [configuring a web server for Symfony][3]).
-
-On your local machine, you can run this command to use the built-in PHP web server:
+Or use the built-in PHP web server:
 
 ```bash
-cd my_project/
-php -S localhost:8000 -t public/
+php -S 127.0.0.1:8000 -t public/
 ```
+
+Demo accounts
+-------------
+
+The final state logs in with the email and the password `kitten`:
+
+- `jane_admin@symfony.com` (`ROLE_ADMIN`)
+- `john_user@symfony.com` (`ROLE_USER`)
+
+The first commits of the demo log in with the username, `jane_admin` and
+`john_user`.
 
 Tests
 -----
 
-Execute this command to run tests:
+The functional tests need PostgreSQL and Vault, so start them with the compose
+file before running the suite:
 
 ```bash
-cd my_project/
 ./bin/phpunit
 ```
-
-[1]: https://symfony.com/doc/current/best_practices.html
-[2]: https://symfony.com/doc/current/setup.html#technical-requirements
-[3]: https://symfony.com/doc/current/setup/web_server_configuration.html
-[4]: https://symfony.com/download
-[5]: https://symfony.com/book
-[6]: https://getcomposer.org/
